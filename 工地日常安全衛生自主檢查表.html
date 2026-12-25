@@ -112,6 +112,7 @@
       <thead><tr><th>編號</th><th>檢查日期</th><th>工地名稱</th><th>巡檢人員</th><th>結果</th><th>待改善事項</th><th>操作</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table></div>
+    <p class="note">標示【範例】的紀錄為虛構資料，供操作示範，可自行刪除。</p>
     <p class="note">紀錄只存在這台電腦的這個瀏覽器，本頁不會傳送到網路。LocalStorage 沒有加密，共用電腦請匯出後刪除紀錄；清除瀏覽器資料也會一併清掉紀錄。</p>
   </section>
 </main>
@@ -299,6 +300,30 @@ $("export").addEventListener("click", () => {
 function net() { $("net").textContent = navigator.onLine ? "電腦已連網・本頁不傳送資料" : "離線中・功能正常使用"; }
 addEventListener("online", net); addEventListener("offline", net);
 
+// ===== 範例資料：第一次開啟時自動載入 3 筆，內容皆為虛構；刪除後不會再出現 =====
+function addSamples() {
+  try { if (localStorage.getItem(KEY) !== null) return; } catch (e) { return; }
+  const make = (no, date, site, inspector, time, bad) => ({
+    no, date, site: "【範例】" + site, inspector, savedAt: date + " " + time,
+    items: ITEMS.map((name, i) => {
+      const b = bad[i];
+      return b ? { name, result: "待改善", note: b[0], due: b[1], owner: b[2] }
+               : { name, result: "合格", note: "", due: "", owner: "" };
+    })
+  });
+  store([
+    make(1, "2026-12-23", "道路拓寬工地", "王小明", "08:30", {}),
+    make(2, "2026-12-24", "橋梁改建工地", "陳小華", "09:10", {
+      1: ["東側施工架第二層缺中欄杆", "2026-12-25", "林大同"],
+      5: ["橋面板預留開口未加蓋，也沒有警示標示", "2026-12-24", "張志強"]
+    }),
+    make(3, "2026-12-25", "排水箱涵工地", "王小明", "08:45", {
+      2: ["抽水機電源未經漏電斷路器", "2026-12-26", "李阿明"]
+    })
+  ]);
+}
+
+addSamples();
 $("date").value = today(); net(); render();
 </script>
 </body>
