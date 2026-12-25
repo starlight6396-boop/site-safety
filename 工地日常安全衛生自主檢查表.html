@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 保密設定：禁止本頁向任何網址連線，只允許執行檔案內自帶的樣式與程式 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>工地日常安全衛生自主檢查表</title>
+<style>
+  :root {
+    --bg: #eceae4; --card: #fbfaf7; --ink: #2f3633; --sub: #5f6964; --line: #cfcdc4;
+    --main: #4a6359; --main-dark: #384c44;
+    --ok: #446a55; --ok-bg: #dfe9e1;
+    --bad: #97491f; --bad-bg: #f7e6d8; --bad-line: #cf8a5c;
+    --err: #a3322a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; font-size: 16px;
+  }
+  header { background: var(--main-dark); color: #fff; padding: 20px 16px; }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  #net { font-size: .95rem; border: 1px solid rgba(255,255,255,.55); border-radius: 4px; padding: 3px 10px; }
+  main { padding: 20px 16px 48px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; margin-bottom: 20px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; color: var(--main-dark); }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); }
+  label.f { display: block; font-size: .93rem; color: var(--sub); }
+  .req { color: var(--err); }
+  input[type=text], input[type=date] {
+    display: block; width: 100%; margin-top: 4px; padding: 8px 10px; min-height: 42px;
+    font: inherit; color: var(--ink); background: #fff; border: 1px solid #a9aca4; border-radius: 5px;
+  }
+  input:focus-visible, button:focus-visible { outline: 3px solid #8fb0a2; outline-offset: 1px; }
+  .invalid { border-color: var(--err) !important; background: #fdf1ef !important; }
+  .item { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 8px; min-width: 0; }
+  .item.bad { background: var(--bad-bg); }
+  .item.miss { box-shadow: inset 4px 0 0 var(--err); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  .name { font-weight: 700; }
+  .opts { display: flex; gap: 8px; }
+  .opts label { position: relative; cursor: pointer; }
+  .opts input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .opts span { display: block; padding: 7px 16px; border: 1px solid #a9aca4; border-radius: 5px; background: #fff; }
+  .opts input:focus-visible + span { outline: 3px solid #8fb0a2; outline-offset: 1px; }
+  .opts input.ok:checked + span { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .opts input.ng:checked + span { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .detail { margin-top: 10px; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .item.bad .detail { grid-template-columns: 2fr 1fr 1fr; }
+  .only-bad { display: none !important; }
+  .item.bad .only-bad { display: block !important; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+  button { font: inherit; padding: 9px 20px; min-height: 42px; border-radius: 5px; border: 1px solid var(--main); background: #fff; color: var(--main-dark); cursor: pointer; }
+  button.primary { background: var(--main); color: #fff; }
+  button.primary:hover { background: var(--main-dark); }
+  button.del { padding: 4px 12px; min-height: 36px; border-color: var(--err); color: var(--err); white-space: nowrap; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  #msg { margin: 0; min-height: 1.6em; }
+  #msg.e { color: var(--err); } #msg.s { color: var(--ok); }
+  .listhead { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .listhead h2 { margin: 0; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 760px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  th { background: #e3e6e0; font-size: .93rem; white-space: nowrap; }
+  td.n { white-space: nowrap; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 4px; white-space: nowrap; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .tag.ng { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad-line); }
+  td ul { margin: 0; padding-left: 1.1em; }
+  .muted { color: var(--sub); }
+  .note { font-size: .93rem; color: var(--sub); margin: 12px 0 0; }
+  @media (max-width: 720px) { .grid, .item.bad .detail { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>工地日常安全衛生自主檢查表</h1>
+  <span id="net" role="status"></span>
+</div></header>
+
+<main class="wrap">
+  <form id="form" novalidate>
+    <section>
+      <h2>一、基本資料</h2>
+      <div class="grid">
+        <label class="f">檢查日期 <span class="req">*</span><input type="date" id="date"></label>
+        <label class="f">工地名稱 <span class="req">*</span><input type="text" id="site" maxlength="60" autocomplete="off"></label>
+        <label class="f">巡檢人員姓名 <span class="req">*</span><input type="text" id="inspector" maxlength="30" autocomplete="off"></label>
+      </div>
+    </section>
+    <section>
+      <h2>二、安衛檢核</h2>
+      <div id="items"></div>
+      <div class="actions">
+        <button type="submit" class="primary">儲存紀錄</button>
+        <button type="button" id="clear">清空重填</button>
+        <p id="msg" role="status"></p>
+      </div>
+    </section>
+  </form>
+
+  <section>
+    <div class="listhead">
+      <h2>三、檢查紀錄（<span id="count">0</span> 筆）</h2>
+      <button type="button" id="export" class="primary">匯出 CSV 報表</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>編號</th><th>檢查日期</th><th>工地名稱</th><th>巡檢人員</th><th>結果</th><th>待改善事項</th><th>操作</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+    <p class="note">紀錄只存在這台電腦的這個瀏覽器，本頁不會傳送到網路。LocalStorage 沒有加密，共用電腦請匯出後刪除紀錄；清除瀏覽器資料也會一併清掉紀錄。</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+// ===== 檢核項目：要增減項目，改這個清單即可 =====
+const ITEMS = [
+  "安全帽及反光背心",
+  "施工架護欄",
+  "臨時用電斷路器",
+  "開挖區支撐",
+  "滅火器配置",
+  "開口及臨邊防護"
+];
+const KEY = "site-safety-checklist-v1";   // LocalStorage 的儲存名稱
+const $ = id => document.getElementById(id);
+
+// 建立元素；文字一律用 textContent，避免輸入內容被當成程式執行
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function today() {   // 使用本地時間，避免清晨變成前一天
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function showMsg(text, type) { $("msg").textContent = text; $("msg").className = type || ""; }
+
+// ===== LocalStorage 讀寫 =====
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+function store(list) {
+  try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
+  catch (e) { showMsg("儲存失敗：瀏覽器不允許儲存或空間已滿。", "e"); return false; }
+}
+
+// ===== 產生檢核項目 =====
+function field(label, id, type, onlyBad) {
+  const l = el("label", "f" + (onlyBad ? " only-bad" : ""), label + " ");
+  const star = el("span", "req", "*");
+  star.hidden = !onlyBad; star.id = id + "-star";
+  l.append(star);
+  const i = el("input"); i.type = type; i.id = id; i.autocomplete = "off";
+  if (type === "text") i.maxLength = 200;
+  l.append(i);
+  return l;
+}
+ITEMS.forEach((name, i) => {
+  const box = el("fieldset", "item"); box.id = "item" + i;
+  box.setAttribute("aria-label", name);
+  const row = el("div", "row"), opts = el("div", "opts");
+  row.append(el("span", "name", (i + 1) + ". " + name));
+  [["合格", "ok"], ["待改善", "ng"]].forEach(([val, cls]) => {
+    const l = el("label"), r = el("input", cls);
+    r.type = "radio"; r.name = "r" + i; r.value = val;
+    r.addEventListener("change", () => refreshItem(i));
+    l.append(r, el("span", "", val)); opts.append(l);
+  });
+  row.append(opts);
+  const detail = el("div", "detail");
+  detail.append(field("備註／缺失說明", "note" + i, "text", false),
+                field("改善期限", "due" + i, "date", true),
+                field("負責人", "owner" + i, "text", true));
+  box.append(row, detail);
+  $("items").append(box);
+});
+function result(i) {
+  const r = document.querySelector('input[name="r' + i + '"]:checked');
+  return r ? r.value : "";
+}
+function refreshItem(i) {
+  const bad = result(i) === "待改善";
+  $("item" + i).classList.toggle("bad", bad);
+  $("item" + i).classList.remove("miss");
+  $("note" + i + "-star").hidden = !bad;
+  $("note" + i).classList.remove("invalid");
+}
+
+// ===== 儲存前檢查 =====
+function validate() {
+  document.querySelectorAll(".invalid, .miss").forEach(e => e.classList.remove("invalid", "miss"));
+  const errs = []; let first = null;
+  const fail = (e, cls, text, focus) => { e.classList.add(cls); errs.push(text); first = first || focus || e; };
+  if (!$("date").value) fail($("date"), "invalid", "檢查日期");
+  if (!$("site").value.trim()) fail($("site"), "invalid", "工地名稱");
+  if (!$("inspector").value.trim()) fail($("inspector"), "invalid", "巡檢人員姓名");
+  ITEMS.forEach((name, i) => {
+    const n = "第 " + (i + 1) + " 項";
+    if (!result(i)) return fail($("item" + i), "miss", n + "未選結果", document.querySelector('input[name="r' + i + '"]'));
+    if (result(i) !== "待改善") return;
+    if (!$("note" + i).value.trim()) fail($("note" + i), "invalid", n + "缺失說明");
+    if (!$("due" + i).value) fail($("due" + i), "invalid", n + "改善期限");
+    else if ($("date").value && $("due" + i).value < $("date").value) fail($("due" + i), "invalid", n + "改善期限早於檢查日期");
+    if (!$("owner" + i).value.trim()) fail($("owner" + i), "invalid", n + "負責人");
+  });
+  if (errs.length) { showMsg("請確認：" + errs.join("、"), "e"); first.focus(); return false; }
+  return true;
+}
+function resetItems() {
+  ITEMS.forEach((_, i) => {
+    document.querySelectorAll('input[name="r' + i + '"]').forEach(r => r.checked = false);
+    ["note", "due", "owner"].forEach(k => { $(k + i).value = ""; $(k + i).classList.remove("invalid"); });
+    refreshItem(i);
+  });
+}
+$("form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  if (!validate()) return;
+  const list = load();
+  list.push({
+    no: list.reduce((m, r) => Math.max(m, r.no), 0) + 1,
+    date: $("date").value, site: $("site").value.trim(), inspector: $("inspector").value.trim(),
+    savedAt: today() + " " + new Date().toTimeString().slice(0, 5),
+    items: ITEMS.map((name, i) => {
+      const bad = result(i) === "待改善";
+      return { name, result: result(i), note: $("note" + i).value.trim(),
+               due: bad ? $("due" + i).value : "", owner: bad ? $("owner" + i).value.trim() : "" };
+    })
+  });
+  if (!store(list)) return;
+  resetItems(); render();   // 保留基本資料，方便接著填下一筆
+  showMsg("已儲存，目前共 " + list.length + " 筆紀錄。", "s");
+});
+$("clear").addEventListener("click", () => {
+  if (!confirm("確定清空目前填寫的內容？已儲存的紀錄不受影響。")) return;
+  $("date").value = today(); $("site").value = ""; $("inspector").value = "";
+  document.querySelectorAll(".invalid").forEach(e => e.classList.remove("invalid"));
+  resetItems(); showMsg("");
+});
+
+// ===== 紀錄清單 =====
+function render() {
+  const list = load(), tb = $("tbody");
+  tb.textContent = ""; $("count").textContent = list.length; $("export").disabled = !list.length;
+  if (!list.length) {
+    const tr = el("tr"), td = el("td", "muted", "還沒有紀錄。填好上方表單後按「儲存紀錄」。");
+    td.colSpan = 7; tr.append(td); tb.append(tr); return;
+  }
+  list.forEach(r => {
+    const tr = el("tr"), bad = r.items.filter(x => x.result === "待改善");
+    tr.append(el("td", "n", String(r.no)), el("td", "n", r.date), el("td", "", r.site), el("td", "", r.inspector));
+    const res = el("td");
+    res.append(bad.length ? el("span", "tag ng", "待改善 " + bad.length + " 項") : el("span", "tag ok", "全部合格"));
+    const det = el("td");
+    if (bad.length) {
+      const ul = el("ul");
+      bad.forEach(x => ul.append(el("li", "", x.name + "：" + x.note + "（期限 " + x.due + "，負責人 " + x.owner + "）")));
+      det.append(ul);
+    } else det.append(el("span", "muted", "無"));
+    const op = el("td"), b = el("button", "del", "刪除");
+    b.type = "button"; b.setAttribute("aria-label", "刪除編號 " + r.no);
+    b.addEventListener("click", () => {
+      if (!confirm("確定刪除編號 " + r.no + "（" + r.date + "　" + r.site + "）？刪除後無法復原。")) return;
+      if (store(load().filter(x => x.no !== r.no))) { render(); showMsg("已刪除編號 " + r.no + "。", "s"); }
+    });
+    op.append(b); tr.append(res, det, op); tb.append(tr);
+  });
+}
+
+// ===== 匯出 CSV：一個檢核項目一列，方便在 Excel 篩選「待改善」 =====
+function cell(v) {
+  let s = String(v);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;             // 避免 Excel 當成公式執行
+  return '"' + s.replace(/"/g, '""') + '"';        // 處理逗號、引號、換行
+}
+$("export").addEventListener("click", () => {
+  const rows = [["紀錄編號", "檢查日期", "工地名稱", "巡檢人員", "項次", "檢核項目", "檢查結果", "備註／缺失說明", "改善期限", "負責人", "儲存時間"]];
+  load().forEach(r => r.items.forEach((x, i) =>
+    rows.push([r.no, r.date, r.site, r.inspector, i + 1, x.name, x.result, x.note, x.due, x.owner, r.savedAt])));
+  const csv = "\uFEFF" + rows.map(r => r.map(cell).join(",")).join("\r\n");   // BOM 讓 Excel 正確顯示中文
+  const a = el("a"), url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.href = url; a.download = "工地安衛自主檢查_" + today() + ".csv";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+// ===== 連線狀態顯示 =====
+function net() { $("net").textContent = navigator.onLine ? "電腦已連網・本頁不傳送資料" : "離線中・功能正常使用"; }
+addEventListener("online", net); addEventListener("offline", net);
+
+$("date").value = today(); net(); render();
+</script>
+</body>
+</html>
