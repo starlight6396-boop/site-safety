@@ -48,6 +48,7 @@
   .opts input:focus-visible + span { outline: 3px solid #8fb0a2; outline-offset: 1px; }
   .opts input.ok:checked + span { background: var(--ok); border-color: var(--ok); color: #fff; }
   .opts input.ng:checked + span { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .opts input.na:checked + span { background: #5f6964; border-color: #5f6964; color: #fff; }
   .detail { margin-top: 10px; display: grid; gap: 12px; grid-template-columns: 1fr; }
   .item.bad .detail { grid-template-columns: 2fr 1fr 1fr; }
   .only-bad { display: none !important; }
@@ -63,16 +64,41 @@
   .listhead { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .listhead h2 { margin: 0; }
   .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; min-width: 760px; }
-  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-  th { background: #e3e6e0; font-size: .93rem; white-space: nowrap; }
-  td.n { white-space: nowrap; }
-  .tag { display: inline-block; padding: 1px 9px; border-radius: 4px; white-space: nowrap; }
+  details.rec { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 16px; background: #fff; }
+  details.rec > summary { cursor: pointer; padding: 11px 14px; background: #e3e6e0; border-radius: 5px; }
+  details.rec > summary b { margin-right: 10px; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 4px; white-space: nowrap; margin-left: 6px; }
   .tag.ok { background: var(--ok-bg); color: var(--ok); }
   .tag.ng { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad-line); }
-  td ul { margin: 0; padding-left: 1.1em; }
-  .muted { color: var(--sub); }
+  .tag.na { background: #e9e9e5; color: #4d5651; border: 1px solid #a9aca4; }
+  .tools { display: flex; gap: 10px; padding: 12px 14px 0; }
+  .tools button { padding: 4px 14px; min-height: 36px; }
+  /* 日報表 */
+  .sheet { padding: 16px 20px 22px; min-width: 740px; color: #000; font-family: "DFKai-SB", "BiauKai", "標楷體", "Microsoft JhengHei", "Noto Sans CJK TC", serif; }
+  .sheet h3 { text-align: center; font-size: 1.4rem; margin: 0 0 12px; letter-spacing: .06em; }
+  .sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .sheet table + table { margin-top: -1px; }
+  .sheet th, .sheet td { border: 1px solid #333; padding: 7px 8px; vertical-align: middle; overflow-wrap: anywhere; text-align: left; }
+  .sheet th { background: #eceee9; font-weight: 700; text-align: center; white-space: nowrap; }
+  .sheet .c { text-align: center; }
+  .sheet .mark { text-align: center; font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+  .sheet .mark.ok { color: var(--ok); } .sheet .mark.ng { color: var(--bad); } .sheet .mark.na { color: #4d5651; }
+  .sheet tr.bad td { background: var(--bad-bg); }
+  .sheet .sign td { height: 76px; vertical-align: bottom; text-align: right; font-size: .9rem; }
   .note { font-size: .93rem; color: var(--sub); margin: 12px 0 0; }
+  @media print {
+    @page { size: A4 portrait; margin: 14mm; }
+    body { background: #fff; }
+    header, form, .listhead, .note, .tools, details.rec > summary { display: none !important; }
+    main, section, details.rec { padding: 0; margin: 0; border: 0; background: #fff; max-width: none; }
+    .scroll { overflow: visible; }
+    .sheet { min-width: 0; padding: 0; font-size: 11.5pt; break-inside: avoid; }
+    .sheet * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    details.rec + details.rec { break-before: page; }
+    body.one details.rec:not(.target) { display: none; }
+    body.one details.rec.target { break-before: auto; }
+    .sheet .sign td { height: 26mm; }
+  }
   @media (max-width: 720px) { .grid, .item.bad .detail { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -108,10 +134,7 @@
       <h2>三、檢查紀錄（<span id="count">0</span> 筆）</h2>
       <button type="button" id="export" class="primary">匯出 CSV 報表</button>
     </div>
-    <div class="scroll"><table>
-      <thead><tr><th>編號</th><th>檢查日期</th><th>工地名稱</th><th>巡檢人員</th><th>結果</th><th>待改善事項</th><th>操作</th></tr></thead>
-      <tbody id="tbody"></tbody>
-    </table></div>
+    <div id="reports"></div>
     <p class="note">標示【範例】的紀錄為虛構資料，供操作示範，可自行刪除。</p>
     <p class="note">紀錄只存在這台電腦的這個瀏覽器，本頁不會傳送到網路。LocalStorage 沒有加密，共用電腦請匯出後刪除紀錄；清除瀏覽器資料也會一併清掉紀錄。</p>
   </section>
@@ -172,7 +195,7 @@ ITEMS.forEach((name, i) => {
   box.setAttribute("aria-label", name);
   const row = el("div", "row"), opts = el("div", "opts");
   row.append(el("span", "name", (i + 1) + ". " + name));
-  [["合格", "ok"], ["待改善", "ng"]].forEach(([val, cls]) => {
+  [["合格", "ok"], ["待改善", "ng"], ["無此項", "na"]].forEach(([val, cls]) => {
     const l = el("label"), r = el("input", cls);
     r.type = "radio"; r.name = "r" + i; r.value = val;
     r.addEventListener("change", () => refreshItem(i));
@@ -250,34 +273,83 @@ $("clear").addEventListener("click", () => {
   resetItems(); showMsg("");
 });
 
-// ===== 紀錄清單 =====
+// ===== 紀錄清單：每筆紀錄排成一張日報表 =====
+const SIGNERS = ["巡檢人員", "職業安全衛生人員", "工地負責人"];   // 簽名欄位，要改職稱改這裡
+function roc(d, full) {   // 西元日期轉民國
+  const [y, m, day] = d.split("-").map(Number);
+  if (!full) return (y - 1911) + "/" + m + "/" + day;
+  const w = "日一二三四五六"[new Date(y, m - 1, day).getDay()];
+  return "民國 " + (y - 1911) + " 年 " + m + " 月 " + day + " 日（星期" + w + "）";
+}
+function table(widths, rows) {   // rows 內每格為 [標籤, 樣式, 文字, 跨欄數]
+  const t = el("table"), cg = el("colgroup"), tb = el("tbody");
+  widths.forEach(w => { const c = el("col"); c.style.width = w + "%"; cg.append(c); });
+  rows.forEach(r => {
+    const tr = el("tr", r.cls || "");
+    r.cells.forEach(([tag, cls, text, span]) => {
+      const c = el(tag, cls, text); if (span) c.colSpan = span; tr.append(c);
+    });
+    tb.append(tr);
+  });
+  t.append(cg, tb); return t;
+}
+const countOf = (r, v) => r.items.filter(x => x.result === v).length;
+function sheet(r) {
+  const s = el("div", "sheet");
+  s.append(el("h3", "", "工地日常安全衛生自主檢查日報表"));
+  s.append(table([14, 40, 14, 32], [
+    { cells: [["th", "", "工地名稱"], ["td", "", r.site], ["th", "", "紀錄編號"], ["td", "", String(r.no).padStart(3, "0")]] },
+    { cells: [["th", "", "檢查日期"], ["td", "", roc(r.date, true)], ["th", "", "巡檢人員"], ["td", "", r.inspector]] }
+  ]));
+  const rows = [{ cells: ["項次", "檢查項目", "合格", "待改善", "無此項", "備註／缺失說明", "改善期限", "負責人"].map(h => ["th", "", h]) }];
+  r.items.forEach((x, i) => {
+    const bad = x.result === "待改善";
+    rows.push({ cls: bad ? "bad" : "", cells: [
+      ["td", "c", String(i + 1)], ["td", "", x.name],
+      ["td", "mark ok", x.result === "合格" ? "✓" : ""], ["td", "mark ng", bad ? "✓" : ""],
+      ["td", "mark na", x.result === "無此項" ? "✓" : ""],
+      ["td", "", x.note], ["td", "c", x.due ? roc(x.due) : ""], ["td", "c", x.owner]
+    ] });
+  });
+  rows.push({ cells: [["th", "", "檢查結果", 2],
+    ["td", "", "合格 " + countOf(r, "合格") + " 項，待改善 " + countOf(r, "待改善") + " 項，無此項 " + countOf(r, "無此項") + " 項", 6]] });
+  s.append(table([7, 20, 8, 10, 10, 21, 12, 12], rows));
+  s.append(table(SIGNERS.map(() => 100 / SIGNERS.length), [
+    { cells: SIGNERS.map(n => ["th", "", n + "簽名"]) },
+    { cls: "sign", cells: SIGNERS.map(() => ["td", "", "　　年　　月　　日"]) }
+  ]));
+  return s;
+}
 function render() {
-  const list = load(), tb = $("tbody");
-  tb.textContent = ""; $("count").textContent = list.length; $("export").disabled = !list.length;
-  if (!list.length) {
-    const tr = el("tr"), td = el("td", "muted", "還沒有紀錄。填好上方表單後按「儲存紀錄」。");
-    td.colSpan = 7; tr.append(td); tb.append(tr); return;
-  }
-  list.forEach(r => {
-    const tr = el("tr"), bad = r.items.filter(x => x.result === "待改善");
-    tr.append(el("td", "n", String(r.no)), el("td", "n", r.date), el("td", "", r.site), el("td", "", r.inspector));
-    const res = el("td");
-    res.append(bad.length ? el("span", "tag ng", "待改善 " + bad.length + " 項") : el("span", "tag ok", "全部合格"));
-    const det = el("td");
-    if (bad.length) {
-      const ul = el("ul");
-      bad.forEach(x => ul.append(el("li", "", x.name + "：" + x.note + "（期限 " + x.due + "，負責人 " + x.owner + "）")));
-      det.append(ul);
-    } else det.append(el("span", "muted", "無"));
-    const op = el("td"), b = el("button", "del", "刪除");
-    b.type = "button"; b.setAttribute("aria-label", "刪除編號 " + r.no);
+  const list = load(), box = $("reports");
+  box.textContent = ""; $("count").textContent = list.length; $("export").disabled = !list.length;
+  if (!list.length) { box.append(el("p", "muted", "還沒有紀錄。填好上方表單後按「儲存紀錄」。")); return; }
+  list.slice().reverse().forEach((r, k) => {   // 最新的排最上面，前 3 張直接展開
+    const d = el("details", "rec"), sm = el("summary"), bad = countOf(r, "待改善"), na = countOf(r, "無此項");
+    d.open = k < 3;
+    sm.append(el("b", "", "編號 " + String(r.no).padStart(3, "0")), roc(r.date) + "　" + r.site,
+              el("span", "tag ok", "合格 " + countOf(r, "合格") + " 項"));
+    if (bad) sm.append(el("span", "tag ng", "待改善 " + bad + " 項"));
+    if (na) sm.append(el("span", "tag na", "無此項 " + na + " 項"));
+    const tools = el("div", "tools"), p = el("button", "", "列印日報表"), b = el("button", "del", "刪除");
+    p.type = b.type = "button";
+    p.setAttribute("aria-label", "列印編號 " + r.no); b.setAttribute("aria-label", "刪除編號 " + r.no);
+    p.addEventListener("click", () => {
+      document.body.classList.add("one"); d.classList.add("target"); window.print();
+    });
     b.addEventListener("click", () => {
-      if (!confirm("確定刪除編號 " + r.no + "（" + r.date + "　" + r.site + "）？刪除後無法復原。")) return;
+      if (!confirm("確定刪除編號 " + r.no + "（" + roc(r.date) + "　" + r.site + "）？刪除後無法復原。")) return;
       if (store(load().filter(x => x.no !== r.no))) { render(); showMsg("已刪除編號 " + r.no + "。", "s"); }
     });
-    op.append(b); tr.append(res, det, op); tb.append(tr);
+    tools.append(p, b);
+    const sc = el("div", "scroll"); sc.append(sheet(r));
+    d.append(sm, tools, sc); box.append(d);
   });
 }
+addEventListener("afterprint", () => {
+  document.body.classList.remove("one");
+  document.querySelectorAll(".target").forEach(e => e.classList.remove("target"));
+});
 
 // ===== 匯出 CSV：一個檢核項目一列，方便在 Excel 篩選「待改善」 =====
 function cell(v) {
@@ -307,12 +379,13 @@ function addSamples() {
     no, date, site: "【範例】" + site, inspector, savedAt: date + " " + time,
     items: ITEMS.map((name, i) => {
       const b = bad[i];
+      if (b === "無此項") return { name, result: b, note: "當日無開挖作業", due: "", owner: "" };
       return b ? { name, result: "待改善", note: b[0], due: b[1], owner: b[2] }
                : { name, result: "合格", note: "", due: "", owner: "" };
     })
   });
   store([
-    make(1, "2026-12-23", "道路拓寬工地", "王小明", "08:30", {}),
+    make(1, "2026-12-23", "道路拓寬工地", "王小明", "08:30", { 3: "無此項" }),
     make(2, "2026-12-24", "橋梁改建工地", "陳小華", "09:10", {
       1: ["東側施工架第二層缺中欄杆", "2026-12-25", "林大同"],
       5: ["橋面板預留開口未加蓋，也沒有警示標示", "2026-12-24", "張志強"]
